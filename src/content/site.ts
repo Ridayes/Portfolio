@@ -22,7 +22,7 @@ export const site = {
   /** Used for the page title, Google results and link previews. */
   seoTitle: "Hridayesh Neupane — Graphic Designer & Motion Artist, Kathmandu",
   description:
-    "Portfolio of Hridayesh Neupane (Softcore), a graphic designer, motion artist and video editor from Kathmandu, Nepal. Branding, motion graphics, video editing, social media design and illustration.",
+    "Portfolio of Hridayesh Neupane (Softcore), a graphic designer, motion artist and video editor from Kathmandu, Nepal. Branding, motion graphics, video editing, YouTube intros, social media design and illustration.",
   /** Live address. Set NEXT_PUBLIC_SITE_URL in Vercel when you move to your own domain. */
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://hridayesh-ten.vercel.app").replace(/\/$/, ""),
   email: "ridayesh02@gmail.com",
@@ -55,6 +55,8 @@ export type FinderFolder = DesktopPlacement & {
   kind: "finder";
   /** Name in the Finder sidebar. */
   sidebarLabel: string;
+  /** Sub-folders to show instead of projects (used by "Others"). */
+  children?: string[];
 };
 
 export type Folder = PanelFolder | FinderFolder;
@@ -67,9 +69,10 @@ export const folders: Folder[] = [
     x: 27.49,
     y: 54,
     paragraphs: [
-      "I don’t just edit videos. I create identity.",
-      "I’m Hridayesh Neupane, a video editor and motion artist from Kathmandu. With a background in branding and design, I shape every frame, from color and type to pacing and motion, so your video looks and feels unmistakably like you.",
-      "Let’s build your look.",
+      "Videos that hook your audience, with well-designed visuals.",
+      "We don’t just add VFX. We add visuals that increase your audience’s retention.",
+      "I’m Hridayesh Neupane, a graphic designer and motion artist from Kathmandu.",
+      "Let’s keep them watching.",
     ],
   },
   {
@@ -114,11 +117,20 @@ export const folders: Folder[] = [
     y: 587,
     labelWidth: 118.59,
   },
+  {
+    kind: "finder",
+    id: "yt-intros",
+    label: "YT intro edits",
+    sidebarLabel: "YT Intro Edits",
+    x: 1210,
+    y: 560,
+  },
 ];
 
 /** Finder sidebar order, matching the reference window. */
 export const sidebarOrder = [
   "video-editing",
+  "yt-intros",
   "branding",
   "motion-graphics",
   "social-media",
@@ -129,7 +141,45 @@ export const finderFolders = sidebarOrder.map(
   (id) => folders.find((f): f is FinderFolder => f.kind === "finder" && f.id === id)!,
 );
 
-export const getFolder = (id: string) => folders.find((f) => f.id === id);
+/** Groups the non-video folders on the YouTube page. Not on the main desktop. */
+const othersFolder: FinderFolder = {
+  kind: "finder",
+  id: "others",
+  label: "Others",
+  sidebarLabel: "Others",
+  x: 0,
+  y: 0,
+  children: ["branding", "social-media", "illustration"],
+};
+
+export const getFolder = (id: string) => [...folders, othersFolder].find((f) => f.id === id);
+
+/* ------------------------------------------------------------------ */
+/* Desktop layouts                                                     */
+/* ------------------------------------------------------------------ */
+
+/** Which folders a page puts on the desktop, and which the Finder sidebar lists. */
+export type DesktopLayout = { desktop: Folder[]; sidebar: FinderFolder[] };
+export type LayoutName = "main" | "youtube";
+
+const finderFolder = (id: string) => getFolder(id) as FinderFolder;
+const placed = (id: string, x: number, y: number): Folder => ({ ...getFolder(id)!, x, y, labelWidth: undefined });
+
+export const layouts: Record<LayoutName, DesktopLayout> = {
+  /** The full portfolio at /. */
+  main: { desktop: folders, sidebar: finderFolders },
+  /** The pitch page for YouTubers at /youtube: video work up front, everything else in "Others". */
+  youtube: {
+    desktop: [
+      getFolder("about")!,
+      placed("yt-intros", 849.79, 179.04),
+      placed("video-editing", 1066, 220),
+      placed("motion-graphics", 1084.5, 383),
+      placed("others", 942.5, 537),
+    ],
+    sidebar: ["yt-intros", "video-editing", "motion-graphics", "others"].map(finderFolder),
+  },
+};
 
 /* ------------------------------------------------------------------ */
 /* Dock                                                                */

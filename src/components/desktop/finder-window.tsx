@@ -1,11 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 import finderFolder from "@/assets/system/finder-folder.png";
 import { getProjects, vimeoEmbedUrl, type Project } from "@/content/projects";
-import { finderFolders, getFolder, site, type FinderFolder } from "@/content/site";
+import { getFolder, site, type FinderFolder } from "@/content/site";
 
 import {
   ArchiveIcon,
@@ -20,6 +20,7 @@ import {
   TrashIcon,
 } from "./finder-icons";
 import { MacWindow } from "./mac-window";
+import { useDesktopLayout } from "./layout-context";
 import { QuickLook } from "./quick-look";
 import { TrafficLights } from "./traffic-lights";
 import { useWindows, type WindowState } from "./window-manager";
@@ -29,7 +30,9 @@ type Location = string;
 
 function resolve(location: Location) {
   const folder = getFolder(location) as FinderFolder;
-  return { folder, title: folder.sidebarLabel, items: getProjects(folder.id) };
+  // A folder either holds projects or, like "Others", other folders.
+  const subfolders = (folder.children ?? []).map((id) => getFolder(id) as FinderFolder);
+  return { folder, title: folder.sidebarLabel, items: folder.children ? [] : getProjects(folder.id), subfolders };
 }
 
 const pill =
@@ -39,20 +42,20 @@ const toolButton =
 
 export function FinderWindow({ win, active, zIndex }: { win: WindowState; active: boolean; zIndex: number }) {
   const { close, minimize, toggleMaximize } = useWindows();
+  const { sidebar } = useDesktopLayout();
 
   // Back/forward history, like Finder.
   const [history, setHistory] = useState<{ stack: Location[]; index: number }>({ stack: [win.id], index: 0 });
   const location = history.stack[history.index];
-  const { folder, title, items } = resolve(location);
+  const { folder, title, items, subfolders } = resolve(location);
 
   const [query, setQuery] = useState("");
   const [preview, setPreview] = useState<{ index: number; from: DOMRect | null } | null>(null);
   const pointerType = useRef<string>("mouse");
 
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return q ? items.filter((p) => p.title.toLowerCase().includes(q)) : items;
-  }, [items, query]);
+  const q = query.trim().toLowerCase();
+  const visible = q ? items.filter((p) => p.title.toLowerCase().includes(q)) : items;
+  const visibleFolders = q ? subfolders.filter((f) => f.sidebarLabel.toLowerCase().includes(q)) : subfolders;
 
   // Video projects in this folder, for the Quick Look player (←/→ flips between them).
   const videos = visible.filter((p) => vimeoEmbedUrl(p.vimeo));
@@ -70,12 +73,10 @@ export function FinderWindow({ win, active, zIndex }: { win: WindowState; active
     setQuery("");
   };
 
-  /** Vimeo projects play in Quick Look; everything else opens its Behance page. */
+  /** Vimeo projects play in Quick Look (Behance projects are plain links in ProjectTile). */
   function openProject(project: Project, el: HTMLElement | null) {
     if (vimeoEmbedUrl(project.vimeo)) {
       setPreview({ index: videos.findIndex((v) => v.id === project.id), from: el?.getBoundingClientRect() ?? null });
-    } else if (project.behance) {
-      window.open(project.behance, "_blank", "noopener,noreferrer");
     }
   }
 
@@ -95,7 +96,10 @@ export function FinderWindow({ win, active, zIndex }: { win: WindowState; active
     }
   }
 
-  const sidebarIndex = finderFolders.findIndex((f) => f.id === folder.id);
+  // Highlight the sidebar entry for this folder, or for "Others" when browsing a folder inside it.
+  const sidebarCurrent =
+    sidebar.find((f) => f.id === folder.id) ?? sidebar.find((f) => f.children?.includes(folder.id));
+  const sidebarIndex = sidebarCurrent ? sidebar.indexOf(sidebarCurrent) : -1;
 
   return (
     <MacWindow
@@ -129,11 +133,11 @@ export function FinderWindow({ win, active, zIndex }: { win: WindowState; active
             <ul className="relative">
               <span
                 aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-6 rounded-[6px] bg-[#d8d8d8] transition-transform duration-300 ease-out-soft"
-                style={{ transform: `translateY(${sidebarIndex * 24}px)` }}
+                className={`absolute inset-x-0 top-0 h-6 rounded-[6px] bg-[#d8d8d8] transition-transform duration-300 ease-out-soft ${sidebarIndex === -1 ? "opacity-0" : ""}`}
+                style={{ transform: `translateY(${Math.max(sidebarIndex, 0) * 24}px)` }}
               />
-              {finderFolders.map((f) => {
-                const current = f.id === folder.id;
+              {sidebar.map((f) => {
+                const current = f === sidebarCurrent;
                 return (
                   <li key={f.id}>
                     <button
@@ -193,12 +197,12 @@ export function FinderWindow({ win, active, zIndex }: { win: WindowState; active
 
             {/* Mobile folder switcher (sidebar is hidden on small screens) */}
             <ul className="flex shrink-0 gap-1.5 overflow-x-auto px-3 pt-3 sm:hidden" aria-label="Folders">
-              {finderFolders.map((f) => (
+              {sidebar.map((f) => (
                 <li key={f.id}>
                   <button
                     type="button"
                     onClick={() => go(f.id)}
-                    className={`rounded-full px-3 py-1.5 text-[12px] font-medium whitespace-nowrap ${f.id === folder.id ? "bg-[#d8d8d8]" : "bg-[#f2f2f2]"}`}
+                    className={`rounded-full px-3 py-1.5 text-[12px] font-medium whitespace-nowrap ${f === sidebarCurrent ? "bg-[#d8d8d8]" : "bg-[#f2f2f2]"}`}
                   >
                     {f.sidebarLabel}
                   </button>
@@ -212,8 +216,13 @@ export function FinderWindow({ win, active, zIndex }: { win: WindowState; active
               onPointerDown={(e: PointerEvent) => (pointerType.current = e.pointerType)}
             >
               <div key={location} className="animate-[finder-in_260ms_var(--ease-out-soft)] px-2 pt-[22px] pb-28 sm:px-4 sm:pb-6">
-                {visible.length > 0 ? (
+                {visible.length + visibleFolders.length > 0 ? (
                   <ul className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-x-2 gap-y-5 max-sm:grid-cols-2" aria-label={`Contents of ${title}`}>
+                    {visibleFolders.map((f) => (
+                      <li key={f.id}>
+                        <FolderTile folder={f} count={getProjects(f.id).length} onOpen={() => go(f.id)} />
+                      </li>
+                    ))}
                     {visible.map((project) => (
                       <li key={project.id}>
                         <ProjectTile project={project} onOpen={(el) => openProject(project, el)} />
@@ -253,6 +262,34 @@ export function FinderWindow({ win, active, zIndex }: { win: WindowState; active
   );
 }
 
+/** A sub-folder in the Finder grid (inside "Others"). One click opens it in the same window. */
+function FolderTile({ folder, count, onOpen }: { folder: FinderFolder; count: number; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      title={`Open ${folder.sidebarLabel}`}
+      className="group flex w-full cursor-pointer flex-col items-center gap-1.5 outline-none select-none"
+    >
+      <span className="grid aspect-[4/3] w-full max-w-[168px] place-items-center rounded-[10px] p-1.5 transition-colors duration-150 group-hover:bg-black/5 group-focus-visible:bg-black/8">
+        <Image
+          src={finderFolder}
+          alt=""
+          className="h-[78%] w-auto transition-transform duration-200 ease-out-soft group-hover:scale-105 group-active:scale-95"
+        />
+      </span>
+      <span className="flex max-w-[160px] flex-col items-center rounded-[4px] px-1.5 text-center transition-colors group-focus-visible:bg-selection">
+        <span className="text-[12px] leading-[16px] font-semibold break-words text-[#1d1d1f] group-focus-visible:text-white">
+          {folder.sidebarLabel}
+        </span>
+        <span className="text-[11px] leading-[14px] text-[#8a8a8e] group-focus-visible:text-white/80">
+          {count} {count === 1 ? "item" : "items"}
+        </span>
+      </span>
+    </button>
+  );
+}
+
 /**
  * A project in the Finder grid: its thumbnail (or a folder icon) and title. One click opens it —
  * the Vimeo player for video projects, otherwise the Behance page in a new tab.
@@ -262,15 +299,10 @@ function ProjectTile({ project, onOpen }: { project: Project; onOpen: (el: HTMLE
   const hint = isVideo ? "Play video" : project.behance ? "Open on Behance" : "Coming soon";
   const disabled = !isVideo && !project.behance;
 
-  return (
-    <button
-      type="button"
-      onClick={(e) => onOpen(e.currentTarget)}
-      aria-disabled={disabled}
-      title={hint}
-      aria-label={`${project.title} — ${hint}`}
-      className="group flex w-full cursor-pointer flex-col items-center gap-1.5 outline-none select-none aria-disabled:cursor-default"
-    >
+  const className =
+    "group flex w-full cursor-pointer flex-col items-center gap-1.5 outline-none select-none aria-disabled:cursor-default";
+  const content = (
+    <>
       <span className="relative grid aspect-[4/3] w-full max-w-[168px] place-items-center rounded-[10px] p-1.5 transition-colors duration-150 group-hover:bg-black/5 group-focus-visible:bg-black/8">
         {project.thumbnail ? (
           <span className="relative block size-full overflow-hidden rounded-[6px] shadow-[0_0_0_0.5px_rgb(0_0_0/0.15),0_2px_6px_rgb(0_0_0/0.18)] transition-transform duration-200 ease-out-soft group-hover:scale-[1.03] group-active:scale-[0.97]">
@@ -292,6 +324,29 @@ function ProjectTile({ project, onOpen }: { project: Project; onOpen: (el: HTMLE
       <span className="max-w-[160px] rounded-[4px] px-1.5 text-center text-[12px] leading-[16px] font-semibold break-words text-[#1d1d1f] transition-colors group-focus-visible:bg-selection group-focus-visible:text-white">
         {project.title}
       </span>
+    </>
+  );
+
+  // Behance projects are real links: browsers and in-app browsers (Instagram, Messenger, Safari)
+  // block tabs opened from script, but never a plain link the visitor clicked.
+  if (!isVideo && project.behance) {
+    return (
+      <a href={project.behance} target="_blank" rel="noopener noreferrer" title={hint} aria-label={`${project.title} — ${hint}`} className={className}>
+        {content}
+      </a>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => onOpen(e.currentTarget)}
+      aria-disabled={disabled}
+      title={hint}
+      aria-label={`${project.title} — ${hint}`}
+      className={className}
+    >
+      {content}
     </button>
   );
 }

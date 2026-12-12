@@ -9,5 +9,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     .flat()
     .flatMap((p) => (p.thumbnail ? [`${site.url}${p.thumbnail}`] : []));
 
-  return [{ url: site.url, lastModified: new Date(), changeFrequency: "monthly", priority: 1, images }];
+  return [
+    { url: site.url, lastModified: new Date(), changeFrequency: "monthly", priority: 1, images },
+    { url: `${site.url}/youtube`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.8 },
+  ];
 }

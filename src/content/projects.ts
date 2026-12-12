@@ -19,6 +19,7 @@ export type Project = {
 /** Finder folder ids that hold projects (same ids as the desktop folders). */
 export const PROJECT_FOLDERS = [
   "video-editing",
+  "yt-intros",
   "branding",
   "motion-graphics",
   "social-media",

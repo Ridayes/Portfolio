@@ -42,6 +42,7 @@ export const metadata: Metadata = {
     "motion designer",
     "video editor",
     "video editing",
+    "YouTube intro",
     "branding",
     "logo design",
     "social media design",

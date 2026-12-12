@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 
-import { folders } from "@/content/site";
-
 import { FolderIcon } from "./folder-icon";
+import { useDesktopLayout } from "./layout-context";
 import { useWindows } from "./window-manager";
 
 /** Desktop folder icons with Finder-style selection. Windows render in <WindowLayer />. */
 export function Desktop() {
   const { open } = useWindows();
+  const { desktop } = useDesktopLayout();
   const [selected, setSelected] = useState<string | null>(null);
 
   // Clicking anywhere that isn't a desktop icon clears the selection, like macOS.
@@ -26,7 +26,7 @@ export function Desktop() {
       aria-label="Portfolio sections"
       className="mx-auto mt-10 grid w-full max-w-sm grid-cols-3 gap-x-2 gap-y-6 px-4 sm:max-w-lg desk:contents"
     >
-      {folders.map((folder, index) => (
+      {desktop.map((folder, index) => (
         <FolderIcon
           key={folder.id}
           folder={folder}

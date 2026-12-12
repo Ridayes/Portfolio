@@ -37,7 +37,7 @@ export function FolderIcon({ folder, index, selected, onSelect, onOpen }: Props)
   return (
     <li
       style={style}
-      className="flex animate-pop justify-center desk:absolute desk:top-[calc(var(--y)*var(--u))] desk:left-[calc(var(--x)*var(--u))] desk:w-[calc(78*var(--u))]"
+      className="relative z-[11] flex animate-pop justify-center desk:absolute desk:top-[calc(var(--y)*var(--u))] desk:left-[calc(var(--x)*var(--u))] desk:w-[calc(78*var(--u))]"
     >
       <button
         type="button"
