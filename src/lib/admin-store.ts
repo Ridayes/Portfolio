@@ -4,7 +4,15 @@ import { randomBytes } from "node:crypto";
 import { mkdir, readFile, readdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { PROJECT_FOLDERS, isBehanceUrl, vimeoEmbedUrl, type Project, type ProjectsData } from "@/content/projects";
+import {
+  PROJECT_FOLDERS,
+  isBehanceUrl,
+  isXImageUrl,
+  vimeoEmbedUrl,
+  xPostId,
+  type Project,
+  type ProjectsData,
+} from "@/content/projects";
 
 /**
  * File-backed store for the local admin panel. Only ever used while running `next dev` on your
@@ -42,7 +50,7 @@ export function sanitize(input: unknown): ProjectsData {
       return {
         id,
         title: str(p.title, 120) || "Untitled",
-        thumbnail: thumb.startsWith(THUMB_URL) && !thumb.includes("..") ? thumb : null,
+        thumbnail: (thumb.startsWith(THUMB_URL) && !thumb.includes("..")) || isXImageUrl(thumb) ? thumb : null,
         behance: str(p.behance),
         vimeo: str(p.vimeo),
       };
@@ -184,6 +192,33 @@ export async function saveBehanceCover(projectUrl: string, name: string) {
     throw new Error("Behance sent a placeholder instead of the cover. Save the cover image from Behance and drop it into the thumbnail box.");
   }
   return saveImage(bytes, image.headers.get("content-type") ?? "", name);
+}
+
+/**
+ * Finds the video thumbnail of an X post through X's public embed data (what embedded posts use),
+ * and returns it as a pbs.twimg.com URL. The site shows it through next/image, so visitors get a
+ * resized copy cached by the host rather than X's original.
+ */
+export async function findXThumbnail(postUrl: string) {
+  const id = xPostId(postUrl);
+  if (!id) throw new Error("Add an x.com post link first.");
+  const token = ((Number(id) / 1e15) * Math.PI).toString(36).replace(/(0+|\.)/g, "");
+  const res = await fetch(`https://cdn.syndication.twimg.com/tweet-result?id=${id}&token=${token}`, {
+    headers: { "User-Agent": BROWSER_HEADERS["User-Agent"] },
+  }).catch(() => {
+    throw new Error("Couldn’t reach X — check your internet connection.");
+  });
+  const json = (await res.json().catch(() => null)) as {
+    mediaDetails?: { media_url_https?: string }[];
+    video?: { poster?: string };
+  } | null;
+  const image = json?.mediaDetails?.[0]?.media_url_https ?? json?.video?.poster;
+  if (!res.ok || !image || !isXImageUrl(image)) {
+    throw new Error("Couldn’t find a video thumbnail in that post. Check the post is public and has a video.");
+  }
+  const url = new URL(image);
+  url.search = "";
+  return `${url.toString()}?format=jpg&name=medium`;
 }
 
 /**

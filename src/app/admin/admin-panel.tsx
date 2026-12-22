@@ -7,6 +7,7 @@ import finderFolder from "@/assets/system/finder-folder.png";
 import {
   PROJECT_FOLDERS,
   isBehanceUrl,
+  isXPostUrl,
   vimeoEmbedUrl,
   type Project,
   type ProjectFolderId,
@@ -216,7 +217,8 @@ function ProjectCard({
   const [showPreview, setShowPreview] = useState(false);
 
   const embed = useMemo(() => (project.vimeo ? vimeoEmbedUrl(project.vimeo) : null), [project.vimeo]);
-  const behanceOk = !project.behance || isBehanceUrl(project.behance);
+  const isX = isXPostUrl(project.behance);
+  const behanceOk = !project.behance || isBehanceUrl(project.behance) || isX;
   const vimeoOk = !project.vimeo || embed !== null;
 
   async function upload(file: File | undefined) {
@@ -238,15 +240,16 @@ function ProjectCard({
     }
   }
 
-  /** Fetches a cover from Behance or Vimeo (via the local API) and uses it as the thumbnail. */
-  async function fetchRemoteCover(source: "behance" | "vimeo") {
+  /** Fetches a cover from Behance, Vimeo or X (via the local API) and uses it as the thumbnail. */
+  async function fetchRemoteCover(source: "behance" | "vimeo" | "x") {
     setUploading(true);
     setUploadError(null);
     try {
-      const res = await fetch(source === "behance" ? "/api/admin/behance-cover" : "/api/admin/vimeo-thumbnail", {
+      const endpoint = { behance: "/api/admin/behance-cover", vimeo: "/api/admin/vimeo-thumbnail", x: "/api/admin/x-thumbnail" };
+      const res = await fetch(endpoint[source], {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: source === "behance" ? project.behance : project.vimeo, name: project.title }),
+        body: JSON.stringify({ url: source === "vimeo" ? project.vimeo : project.behance, name: project.title }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
@@ -267,8 +270,10 @@ function ProjectCard({
   const behaviour = embed
     ? "Click plays the Vimeo video in a player window."
     : project.behance && behanceOk
-      ? "Click opens the Behance project in a new tab."
-      : "Add a Behance or Vimeo link so the project opens when clicked.";
+      ? isX
+        ? "Click opens the X post in a new tab."
+        : "Click opens the Behance project in a new tab."
+      : "Add a Behance, X or Vimeo link so the project opens when clicked.";
 
   return (
     <article className="flex gap-4 rounded-2xl bg-white p-4 shadow-[0_0_0_0.5px_rgb(0_0_0/0.12),0_4px_16px_-6px_rgb(0_0_0/0.12)] max-sm:flex-col">
@@ -315,7 +320,17 @@ function ProjectCard({
             {uploading ? "Getting thumbnail…" : "Use Vimeo thumbnail"}
           </button>
         )}
-        {project.behance && behanceOk && (
+        {isX && (
+          <button
+            type="button"
+            onClick={() => fetchRemoteCover("x")}
+            disabled={uploading}
+            className={`${button} bg-black/80 text-white hover:bg-black`}
+          >
+            {uploading ? "Getting thumbnail…" : "Use X thumbnail"}
+          </button>
+        )}
+        {project.behance && behanceOk && !isX && (
           <button
             type="button"
             onClick={() => fetchRemoteCover("behance")}
@@ -347,15 +362,17 @@ function ProjectCard({
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-[12px] font-medium text-black/60">Behance link</span>
+          <span className="mb-1 block text-[12px] font-medium text-black/60">
+            Behance or X link <span className="font-normal text-black/40">— opens in a new tab</span>
+          </span>
           <input
             className={`${input} ${behanceOk ? "" : "border-[#d70015]"}`}
             type="url"
-            placeholder="https://www.behance.net/gallery/…"
+            placeholder="https://www.behance.net/gallery/… or https://x.com/…/status/…"
             value={project.behance}
             onChange={(e) => onChange({ behance: e.target.value })}
           />
-          {!behanceOk && <span className="mt-1 block text-[11px] text-[#d70015]">This doesn’t look like a behance.net link.</span>}
+          {!behanceOk && <span className="mt-1 block text-[11px] text-[#d70015]">This doesn’t look like a behance.net project or x.com post link.</span>}
         </label>
         <label className="block">
           <span className="mb-1 block text-[12px] font-medium text-black/60">

@@ -8,9 +8,12 @@ import data from "./projects.json";
 export type Project = {
   id: string;
   title: string;
-  /** Path under /public (e.g. "/projects/ag-visual-123.jpg"), or null to show a folder icon. */
+  /**
+   * Path under /public (e.g. "/projects/ag-visual-123.jpg"), an X video thumbnail on
+   * pbs.twimg.com, or null to show a folder icon.
+   */
   thumbnail: string | null;
-  /** Behance case-study URL. Clicking the project opens it in a new tab. */
+  /** Behance case study or X (Twitter) post URL. Clicking the project opens it in a new tab. */
   behance: string;
   /** Vimeo URL. When set, clicking plays the video in a Quick Look window instead. */
   vimeo: string;
@@ -77,6 +80,28 @@ export function vimeoEmbedUrl(input: string): string | null {
   if (hash) embed.searchParams.set("h", hash);
   return embed.toString();
 }
+
+/** An X (Twitter) post link, e.g. https://x.com/horriddhari/status/2135066679243874766. */
+export function isXPostUrl(input: string): boolean {
+  return xPostId(input) !== null;
+}
+
+/** The numeric id of an X post link, or null when it isn't one. */
+export function xPostId(input: string): string | null {
+  try {
+    const url = new URL(input.trim());
+    if (url.protocol !== "https:" || !/^(www\.|mobile\.)?(x|twitter)\.com$/.test(url.hostname)) return null;
+    return url.pathname.match(/\/status(?:es)?\/(\d+)/)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** X video thumbnails are served from Twitter's image CDN. */
+export const isXImageUrl = (url: string) => /^https:\/\/pbs\.twimg\.com\/[^\s]+$/.test(url);
+
+/** Where a project link goes, for button labels ("Open on Behance", "Watch on X"). */
+export const linkLabel = (url: string) => (isXPostUrl(url) ? "Watch on X" : "Open on Behance");
 
 export function isBehanceUrl(input: string): boolean {
   try {

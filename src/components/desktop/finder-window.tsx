@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 import finderFolder from "@/assets/system/finder-folder.png";
-import { getProjects, vimeoEmbedUrl, type Project } from "@/content/projects";
+import { getProjects, linkLabel, vimeoEmbedUrl, type Project } from "@/content/projects";
 import { getFolder, site, type FinderFolder } from "@/content/site";
 
 import {
@@ -292,11 +292,11 @@ function FolderTile({ folder, count, onOpen }: { folder: FinderFolder; count: nu
 
 /**
  * A project in the Finder grid: its thumbnail (or a folder icon) and title. One click opens it —
- * the Vimeo player for video projects, otherwise the Behance page in a new tab.
+ * the Vimeo player for video projects, otherwise the Behance page or X post in a new tab.
  */
 function ProjectTile({ project, onOpen }: { project: Project; onOpen: (el: HTMLElement) => void }) {
   const isVideo = !!vimeoEmbedUrl(project.vimeo);
-  const hint = isVideo ? "Play video" : project.behance ? "Open on Behance" : "Coming soon";
+  const hint = isVideo ? "Play video" : project.behance ? linkLabel(project.behance) : "Coming soon";
   const disabled = !isVideo && !project.behance;
 
   const className =
@@ -327,7 +327,7 @@ function ProjectTile({ project, onOpen }: { project: Project; onOpen: (el: HTMLE
     </>
   );
 
-  // Behance projects are real links: browsers and in-app browsers (Instagram, Messenger, Safari)
+  // Behance and X projects are real links: browsers and in-app browsers (Instagram, Messenger, Safari)
   // block tabs opened from script, but never a plain link the visitor clicked.
   if (!isVideo && project.behance) {
     return (
