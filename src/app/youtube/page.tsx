@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 
 import { PortfolioPage } from "@/components/desktop/portfolio-page";
 
-const title = "YouTube Intro Editor & Motion Designer";
+const title = "Long-form Video Editor & Motion Designer";
 const description =
-  "YouTube intro edits, video editing and motion graphics by Hridayesh Neupane (Softcore). Custom intros that make your channel instantly recognisable.";
+  "Long-form YouTube video editing, intros and motion graphics by Hridayesh Neupane (Softcore). Edits that keep viewers watching, with visuals that make your channel recognisable.";
 
 export const metadata: Metadata = {
   title,
