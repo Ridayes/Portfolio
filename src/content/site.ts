@@ -120,8 +120,8 @@ export const folders: Folder[] = [
   {
     kind: "finder",
     id: "yt-intros",
-    label: "YT intro edits",
-    sidebarLabel: "YT Intro Edits",
+    label: "YT edits",
+    sidebarLabel: "YT Edits",
     x: 1210,
     y: 560,
   },

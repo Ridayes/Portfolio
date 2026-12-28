@@ -48,8 +48,8 @@ Both pages share one codebase and one project list (`src/content/projects.json`)
 
 | Page | Desktop folders | Finder sidebar |
 | --- | --- | --- |
-| `/` (main) | About me, Social media, Video Editing, Branding, Motion graphics, Illustration, YT intro edits | All six project folders |
-| `/youtube` (pitch) | About me, **YT intro edits**, Video Editing, Motion graphics, **Others** | YT Intro Edits, Video Edits, Motion Graphics, Others |
+| `/` (main) | About me, Social media, Video Editing, Branding, Motion graphics, Illustration, YT edits | All six project folders |
+| `/youtube` (pitch) | About me, **YT edits**, Video Editing, Motion graphics, **Others** | YT Edits, Video Edits, Motion Graphics, Others |
 
 - **Others** is a folder of folders that holds Branding, Social media and Illustration. It only appears on `/youtube`.
 - **Layouts:** each page's folders and positions are defined in `layouts` in `src/content/site.ts`.
@@ -161,7 +161,7 @@ git fetch origin && git reset origin/main
 
 ## 7. Open items
 
-- [ ] **X videos:** the YT intro edits are X posts (Peachie tech before and after, Eddiedl intro re-edit, Recent practice edits). They open on X. To play them on-site, upload them to Vimeo and add the links in `/admin`.
+- [ ] **X videos:** the YT edits are X posts (Peachie tech before and after, Eddiedl intro re-edit, Recent practice edits). They open on X. To play them on-site, upload them to Vimeo and add the links in `/admin`.
 - [ ] **Google Search Console:** add the site, put the HTML-tag code in a `GOOGLE_SITE_VERIFICATION` env var in Vercel, redeploy, then submit `/sitemap.xml`.
 - [ ] **Custom domain (optional):** add it in Vercel, set `NEXT_PUBLIC_SITE_URL` to it and redeploy.
 - [ ] **Vimeo embeds:** if a video won't play, check its embed or privacy settings in Vimeo.
